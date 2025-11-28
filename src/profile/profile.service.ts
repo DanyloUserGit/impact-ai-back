@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { ILike, Repository } from 'typeorm';
 import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { Profile } from './entities/profile.entity';
@@ -19,15 +19,25 @@ export class ProfileService {
 
   findAll() {
     return this.profileRepository.find({
-      relations: ['gpa', 'academicAwards', 'extracurriculars'],
+      relations: ['gpa', 'academicAwards', 'extracurriculars', 'scores'],
     });
   }
 
   findOne(id: string) {
     return this.profileRepository.findOne({
       where: { id },
-      relations: ['gpa', 'academicAwards', 'extracurriculars'],
+      relations: ['gpa', 'academicAwards', 'extracurriculars', 'scores'],
     });
+  }
+
+  async search(query: string, limit: number) {
+    const profiles = await this.profileRepository.find({
+      where: [{ name: ILike(`%${query}%`) }, { surname: ILike(`%${query}%`) }],
+      select: ['id', 'name', 'surname'],
+      take: limit,
+    });
+
+    return profiles;
   }
 
   async update(id: string, updateProfileDto: Partial<UpdateProfileDto>) {

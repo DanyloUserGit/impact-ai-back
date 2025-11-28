@@ -1,11 +1,19 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  OneToMany,
+  OneToOne,
+  JoinColumn,
+} from 'typeorm';
 import { Grade } from './grade.entity';
 import { AcademicAward } from './academic-award.entity';
 import { Extracurricular } from './extracurricular.entity';
+import { Scores } from './scores.entity';
 
 @Entity()
 export class Profile {
-  @PrimaryGeneratedColumn("uuid")
+  @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column()
@@ -59,4 +67,8 @@ export class Profile {
 
   @OneToMany(() => Extracurricular, (extra) => extra.profile, { cascade: true })
   extracurriculars: Extracurricular[];
+
+  @OneToOne(() => Scores, (scores) => scores.profile, { cascade: true })
+  @JoinColumn()
+  scores: Scores;
 }

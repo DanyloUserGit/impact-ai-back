@@ -16,6 +16,15 @@ export interface Grade {
   year: number;
   score: number;
 }
+export interface ProfileSummary {
+  academic100: number;
+  ec100: number;
+  iv100: number;
+  academicRating: number;
+  extracurricularRating: number;
+  intellectualVitalityRating: number;
+  overallProfileScore: number;
+}
 export interface Profile {
   name: string;
   surname: string;
