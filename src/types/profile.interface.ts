@@ -1,0 +1,37 @@
+export interface AcademicAward {
+  id: number;
+  title: string;
+  subject: string;
+  level: string;
+  role: string;
+}
+export interface Extracurricular {
+  id: number;
+  title: string;
+  context?: string;
+  level: string;
+  role: string;
+}
+export interface Grade {
+  year: number;
+  score: number;
+}
+export interface Profile {
+  name: string;
+  surname: string;
+  citizenship: string;
+  budget: number;
+  targetMajors: string[];
+  targetCountries: string[];
+  dreamUniversities: string[];
+  highSchool: string;
+  gradeLevel: number;
+  yearsOfStudy: number;
+  gpa: Grade[];
+  satScore: number | null;
+  ieltsScore: number | null;
+  isSatMock: boolean;
+  isIeltsMock: boolean;
+  academicAwards?: AcademicAward[];
+  extracurriculars?: Extracurricular[];
+}
