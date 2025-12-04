@@ -25,7 +25,31 @@ export class ProfileController {
     const parsedLimit = limit ? parseInt(limit, 10) : 3;
     return this.profileService.search(query, parsedLimit);
   }
+  @Get('page')
+  async getAllPaginated(
+    @Query('page') page: string,
+    @Query('limit') limit: string,
+  ) {
+    const pageNumber = parseInt(page, 10) || 1;
+    const limitNumber = parseInt(limit, 10) || 10;
 
+    return this.profileService.findAllPaginated(pageNumber, limitNumber);
+  }
+
+  @Get('page-scores')
+  async getAllPaginatedScores(
+    @Query('page') page: string,
+    @Query('limit') limit: string,
+  ) {
+    const pageNumber = parseInt(page, 10) || 1;
+    const limitNumber = parseInt(limit, 10) || 10;
+
+    return this.profileService.findAllPaginatedScores(pageNumber, limitNumber);
+  }
+  @Get('scores/:id')
+  findOneScores(@Param('id') id: string) {
+    return this.profileService.findOneScores(id);
+  }
   @Get()
   findAll() {
     return this.profileService.findAll();

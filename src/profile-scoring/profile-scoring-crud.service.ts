@@ -4,11 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ProfileAiService } from 'src/profile-ai/profile-ai.service';
 import { Profile } from 'src/profile/entities/profile.entity';
+import { Scores } from 'src/profile/entities/scores.entity';
 import { loadUniversities } from 'src/utils/read-csv.utils';
 import { Repository } from 'typeorm';
 import { ProfileScoringService } from './profile-scoring.service';
-import { Scores } from 'src/profile/entities/scores.entity';
 
 @Injectable()
 export class ProfileScoringCrudService {
@@ -18,6 +19,7 @@ export class ProfileScoringCrudService {
     @InjectRepository(Scores)
     private scoresRepository: Repository<Scores>,
     private readonly profileScoringService: ProfileScoringService,
+    private readonly profileAIService: ProfileAiService,
   ) {}
   async generateScores(id: string) {
     try {
@@ -38,7 +40,7 @@ export class ProfileScoringCrudService {
       });
 
       await this.scoresRepository.save(scoreEntity);
-
+      await this.profileAIService.generateAIData(id);
       return this.profileRepository.findOne({
         where: { id },
         relations: ['gpa', 'academicAwards', 'extracurriculars', 'scores'],

@@ -44,3 +44,27 @@ export interface Profile {
   academicAwards?: AcademicAward[];
   extracurriculars?: Extracurricular[];
 }
+export type CountryName =
+  | 'США'
+  | 'Великобританія'
+  | 'Нідерланди'
+  | 'Ірландія'
+  | 'Канада';
+export interface StrongWeakSummary {
+  strong: string[];
+  weak: string[];
+  summary: string;
+}
+export type PlanType = 'Позанавчальна' | 'Тести' | 'Вступ' | 'Дослідження';
+export type DeadlineType = 'Весна' | 'Літо' | 'Осінь' | 'Зима';
+export interface Plan {
+  text: string;
+  type: PlanType;
+  deadline:string;
+}
+export interface ActionPlan {
+  year: number;
+  plan: Plan[];
+  progress: number;
+  isCurrent?: boolean;
+}

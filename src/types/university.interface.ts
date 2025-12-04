@@ -39,6 +39,7 @@ export interface UniResults {
     status: string;
     typicalRanges: string[];
     notes: string;
+    maxAid:number;
   };
   coa: number;
 }

@@ -10,6 +10,8 @@ import { Grade } from './grade.entity';
 import { AcademicAward } from './academic-award.entity';
 import { Extracurricular } from './extracurricular.entity';
 import { Scores } from './scores.entity';
+import { Country } from './country.entity';
+import { AIText } from './ai-text.entity';
 
 @Entity()
 export class Profile {
@@ -50,6 +52,9 @@ export class Profile {
   @OneToMany(() => Grade, (grade) => grade.profile, { cascade: true })
   gpa: Grade[];
 
+  @OneToMany(() => Country, (country) => country.profile, { cascade: true })
+  countries: Country[];
+
   @Column({ type: 'float', nullable: true })
   satScore: number | null;
 
@@ -67,6 +72,10 @@ export class Profile {
 
   @OneToMany(() => Extracurricular, (extra) => extra.profile, { cascade: true })
   extracurriculars: Extracurricular[];
+
+  @OneToOne(() => AIText, (aiText) => aiText.profile, { cascade: true })
+  @JoinColumn()
+  aiText: AIText;
 
   @OneToOne(() => Scores, (scores) => scores.profile, { cascade: true })
   @JoinColumn()

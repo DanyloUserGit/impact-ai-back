@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Country } from 'src/profile/entities/country.entity';
 import { Profile } from 'src/profile/entities/profile.entity';
+import { CountryName } from 'src/types/profile.interface';
 import { University } from 'src/types/university.interface';
 import {
   avg,
@@ -15,14 +17,18 @@ export class ProfileScoringService {
   constructor(
     @InjectRepository(Profile)
     private profileRepository: Repository<Profile>,
+    @InjectRepository(Country)
+    private countryRepository: Repository<Country>,
   ) {}
 
   async analyzeProfile(profileId: string, universities: University[]) {
     const profile = await this.profileRepository.findOne({
       where: { id: profileId },
-      relations: ['gpa', 'academicAwards', 'extracurriculars'],
+      relations: ['gpa', 'academicAwards', 'extracurriculars', 'countries'],
     });
+
     if (!profile) throw new NotFoundException('Profile not found');
+
     const academic100 = await this.computeAcademicScore(profileId);
     const ec100 = await this.computeExtracurricularScore(profileId);
     const iv100 = await this.computeIntellectualVitalityScore(profileId);
@@ -35,15 +41,22 @@ export class ProfileScoringService {
     const extracurricularRating = map0to100To1to6(ec100);
     const intellectualVitalityRating = map0to100To1to6(iv100);
 
-    const uniResults = universities.map((u) =>
-      this.computeUniversityMatch(profileId, u, {
-        academic100,
-        ec100,
-        iv100,
-      }),
+    const uniResults = await Promise.all(
+      universities.map((u) =>
+        this.computeUniversityMatch(profileId, u, {
+          academic100,
+          ec100,
+          iv100,
+        }),
+      ),
     );
 
-    const countryMatches = this.computeCountryMatches(profileId, uniResults);
+    const countryMatches = await this.computeCountryMatches(
+      profileId,
+      uniResults,
+    );
+
+    await this.evaluateCountries(profileId, uniResults);
 
     return {
       profileSummary: {
@@ -58,6 +71,82 @@ export class ProfileScoringService {
       universities: uniResults,
       countryMatches,
     };
+  }
+
+  private async evaluateCountries(profileId: string, uniResults: any[]) {
+    const profile = await this.profileRepository.findOne({
+      where: { id: profileId },
+      relations: ['countries'],
+    });
+
+    if (!profile) throw new NotFoundException('Profile not found');
+
+    if (!uniResults?.length) return [];
+
+    // Видаляємо старі записи (якщо є)
+    if (profile.countries?.length) {
+      await this.countryRepository.remove(profile.countries);
+    }
+
+    const byCountry = new Map<string, any[]>();
+
+    for (const r of uniResults) {
+      if (!r?.university?.country) continue;
+
+      const country = r.university.country as CountryName;
+
+      if (!byCountry.has(country)) byCountry.set(country, []);
+      byCountry.get(country)!.push(r);
+    }
+
+    const countryEntities: Country[] = [];
+
+    for (const [country, arr] of byCountry.entries()) {
+      arr.sort((a, b) => (b.rawMatchScore ?? 0) - (a.rawMatchScore ?? 0));
+      const top = arr.slice(0, Math.min(5, arr.length));
+
+      const academicFit = avg(top.map((t) => t.rawMatchScore || 0));
+      const examsFit = avg(top.map((t) => t.fits?.ExamsFit || 0));
+      const ecFit = avg(top.map((t) => t.fits?.ECFit || 0));
+      const ivFit = avg(top.map((t) => t.fits?.IVFit || 0));
+
+      const avgCoa = avg(
+        arr.map((a) => a.coa || this.estimateCOA(a.university)),
+      );
+
+      const budgetFit = Math.round(
+        clamp01((profile.budget || 0) / avgCoa) * 100,
+      );
+
+      const prefBoost = profile.targetCountries?.includes(country) ? 100 : 40;
+
+      const countryScore =
+        0.35 * academicFit +
+        0.2 * examsFit +
+        0.15 * ecFit +
+        0.1 * ivFit +
+        0.15 * budgetFit +
+        0.05 * prefBoost;
+
+      const percent = Math.round(clamp01(countryScore / 100) * 100);
+
+      const entity = this.countryRepository.create({
+        name: country,
+        percent,
+        exams: Math.round(examsFit),
+        budget: Math.round(budgetFit),
+        academic: Math.round(academicFit),
+        extracurricular: Math.round(ecFit),
+        iv: Math.round(ivFit),
+        profile,
+      });
+
+      countryEntities.push(entity);
+    }
+
+    await this.countryRepository.save(countryEntities);
+
+    return countryEntities;
   }
 
   /* ------------------- COMPONENT SCORES ------------------- */
@@ -148,7 +237,7 @@ export class ProfileScoringService {
       const levelScore = levelWeights[e.level] ?? 0.2;
       const roleScore = roleWeights[e.role] ?? 0.3;
       const baseScore = levelScore * 0.6 + roleScore * 0.4;
-      return baseScore * 100; // 0–100
+      return baseScore * 100;
     });
 
     const regScore = regScores.length
@@ -268,7 +357,7 @@ export class ProfileScoringService {
         },
         matchScore: Math.round(capped),
         rawMatchScore: Math.round(matchScore),
-        classification: this.classifyMatch(Math.round(capped)),
+        classification: profile.dreamUniversities.find((item)=>item===uni.name) ? "Dream" : this.classifyMatch(Math.round(capped)),
         financialAid: await this.estimateFinancialAid(profileId, uni),
         coa: Math.round(coa),
       };
@@ -286,16 +375,16 @@ export class ProfileScoringService {
       },
       matchScore: Math.round(matchScore),
       rawMatchScore: Math.round(matchScore),
-      classification: this.classifyMatch(Math.round(matchScore)),
+      classification: profile.dreamUniversities.find((item)=>item===uni.name) ? "Dream" : this.classifyMatch(Math.round(matchScore)) ,
       financialAid: await this.estimateFinancialAid(profileId, uni),
       coa: Math.round(coa),
     };
   }
 
   private classifyMatch(matchPct: number) {
-    if (matchPct >= 70) return 'Safety';
-    if (matchPct >= 40) return 'Target';
-    if (matchPct >= 15) return 'Dream';
+    if (matchPct > 50) return 'Safety';
+    if (matchPct > 25 && matchPct <= 50) return 'Target';
+    if (matchPct <= 25) return 'Dream';
     return 'Ultra Reach';
   }
 
@@ -373,24 +462,33 @@ export class ProfileScoringService {
       where: { id: profileId },
       relations: ['gpa', 'academicAwards', 'extracurriculars'],
     });
-    if (!profile) throw new NotFoundException('Profile not found');
-    const coa = this.estimateCOA(uni);
-    const ratio = clamp01((profile.budget ?? 0) / coa);
 
+    if (!profile) throw new NotFoundException('Profile not found');
+
+    const budget = profile.budget ?? 0;
+    const coa = this.estimateCOA(uni);
+
+    if (!coa || coa <= 0) return 0;
+
+    const ratio = clamp01(budget / coa);
+
+    // 1. Базовий fit
     let baseFit = ratio * 100;
 
+    // 2. Бонус за фінансову допомогу
     if (uni.maxFinancialAidUSD && uni.maxFinancialAidUSD > 0) {
-      baseFit = Math.min(100, baseFit + 20);
+      const aidBoost = Math.min(15, (uni.maxFinancialAidUSD / coa) * 50);
+      baseFit += aidBoost;
     }
 
-    if (
-      (profile.budget ?? 0) < coa * 0.25 &&
-      (!uni.maxFinancialAidUSD || uni.maxFinancialAidUSD < coa * 0.2)
-    ) {
-      baseFit = Math.min(baseFit, 10);
+    // 3. Штраф за низький бюджет
+    if (ratio < 0.4) {
+      const penalty = (0.4 - ratio) * 100; // від 0 до -40
+      baseFit -= penalty;
     }
 
-    return Math.round(baseFit);
+    // 4. Обмеження
+    return Math.round(clamp01(baseFit / 100) * 100);
   }
 
   private async computeCountryFit(profileId: string, uni: University) {
@@ -400,18 +498,21 @@ export class ProfileScoringService {
     });
     if (!profile) throw new NotFoundException('Profile not found');
 
+    // 1. Pref score (не змінюємо дані)
     const prefScore = profile.targetCountries?.includes(uni.country) ? 100 : 40;
 
+    // 2. Lang boost (без перетворень)
     let langBoost = 0;
-    if (uni.ieltsMin && profile.ieltsScore) {
+    if (uni.ieltsMin && profile.ieltsScore != null) {
       langBoost = 10;
     }
 
+    // 3. Career boost (додаємо тільки країну)
     let careerBoost = 0;
     if (
       profile.targetMajors &&
       profile.targetMajors.some((m) => /cs|computer|engineering/i.test(m)) &&
-      /United States|USA|US/.test(uni.country)
+      /United States|USA|US|США/.test(uni.country)
     ) {
       careerBoost = 8;
     }
@@ -506,7 +607,7 @@ export class ProfileScoringService {
           `Typical scholarships up to $${Math.round(maxAid).toLocaleString()}/year`,
         ]
       : ['Typical scholarships: limited or none'];
-
+      const maxAidNorm = Math.round(maxAid);
     const coversTuitionOnly =
       maxAid > 0 && maxAid < (uni.tuitionUSDPerYear ?? coa);
 
@@ -514,6 +615,6 @@ export class ProfileScoringService {
       ? 'Aid often covers tuition partially; living costs may remain on student.'
       : 'Aid may cover full COA for top profiles if available.';
 
-    return { status, typicalRanges, notes };
+    return { status, typicalRanges, notes, maxAid:maxAidNorm };
   }
 }

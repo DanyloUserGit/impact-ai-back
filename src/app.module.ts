@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ProfileModule } from './profile/profile.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ProfileScoringModule } from './profile-scoring/profile-scoring.module';
+import { ProfileAiModule } from './profile-ai/profile-ai.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { ProfileScoringModule } from './profile-scoring/profile-scoring.module';
     }),
     ProfileModule,
     ProfileScoringModule,
+    ProfileAiModule,
   ],
   controllers: [],
   providers: [],

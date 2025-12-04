@@ -7,10 +7,20 @@ import { Profile } from './entities/profile.entity';
 import { ProfileController } from './profile.controller';
 import { ProfileService } from './profile.service';
 import { Scores } from './entities/scores.entity';
+import { Country } from './entities/country.entity';
+import { AIText } from './entities/ai-text.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Profile, Grade, AcademicAward, Extracurricular, Scores]),
+    TypeOrmModule.forFeature([
+      Profile,
+      Grade,
+      AcademicAward,
+      Extracurricular,
+      Scores,
+      Country,
+      AIText
+    ]),
   ],
   providers: [ProfileService],
   controllers: [ProfileController],
