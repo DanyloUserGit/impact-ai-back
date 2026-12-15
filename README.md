@@ -3,7 +3,7 @@
 Backend for a service that evaluates a high-school student's profile for admission to top universities abroad. It scores the profile with a weighted algorithm, matches it against a database of universities, and uses GPT to write a personal analysis and action plan.
 
 **API:** https://impact-ai-back.vercel.app
-Frontend: [uni-analyzer-front](https://github.com/DanyloUserGit/uni-analyzer-front)
+Frontend: [uni-analyzer-front](https://github.com/danylo-manuliak/uni-analyzer-front)
 
 ## Features
 
