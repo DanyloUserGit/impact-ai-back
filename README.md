@@ -1,98 +1,56 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Impact AI — University Admission Analyzer (Backend)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend for a service that evaluates a high-school student's profile for admission to top universities abroad. It scores the profile with a weighted algorithm, matches it against a database of universities, and uses GPT to write a personal analysis and action plan.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+**API:** https://impact-ai-back.vercel.app
+Frontend: [uni-analyzer-front](https://github.com/DanyloUserGit/uni-analyzer-front)
 
-## Description
+## Features
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **Student profiles**: grades by year, SAT/IELTS (real or mock), academic awards, extracurriculars, budget, target countries, majors and dream universities
+- **Scoring engine**:
+  - academic score (GPA, exams, awards) and extracurricular score on a 0–100 scale, mapped to a 1–6 rating
+  - overall profile score = 50% academic + 30% extracurricular + 20% intellectual vitality
+  - matching against the university base (SAT ranges, acceptance rate, cost, financial aid) with per-university fit scores and a match score for each country
+- **AI analysis** (OpenAI): five parallel prompts generate academic and extracurricular feedback, an intellectual vitality review, strengths and weaknesses, and a step-by-step action plan
+- Paginated profile lists and search
+- Serverless deployment on Vercel through `@vendia/serverless-express`
 
-## Project setup
+## Tech stack
 
-```bash
-$ npm install
-```
+NestJS 11 · TypeScript · TypeORM · PostgreSQL · OpenAI API · class-validator · Vercel (serverless)
 
-## Compile and run the project
+## Data model
 
-```bash
-# development
-$ npm run start
+`Profile` → `Grade[]`, `AcademicAward[]`, `Extracurricular[]`, `Country[]`, `AIText`, `Scores`
+`Scores` stores the profile summary, per-university results and country matches as JSONB.
 
-# watch mode
-$ npm run start:dev
+The university base is in `uni_base/uni_base.csv`: about 60 universities with tuition, acceptance rate, aid, SAT ranges and deadlines.
 
-# production mode
-$ npm run start:prod
-```
+## API
 
-## Run tests
+| Method | Route | Description |
+|---|---|---|
+| `POST` | `/profiles` | Create a student profile |
+| `GET` | `/profiles/page?page=&limit=` | Paginated profiles |
+| `GET` | `/profiles/page-scores?page=&limit=` | Paginated profiles with scores |
+| `GET` | `/profiles/search?query=&limit=` | Search profiles |
+| `GET` | `/profiles/:id` | Get a profile |
+| `GET` | `/profiles/scores/:id` | Get a profile's scores |
+| `POST` | `/profile-scoring/:id` | Run the scoring engine |
+| `POST` | `/profile-ai/:id` | Generate the AI analysis |
+
+## Getting started
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm install
+docker compose up -d     # local PostgreSQL 16
+# create a .env file with the variables below
+npm run start:dev        # http://localhost:8000
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+| Variable | Description |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` | PostgreSQL connection |
+| `OPENAI_API_KEY` | OpenAI API key |
+| `PORT` | HTTP port (default `8000`) |
