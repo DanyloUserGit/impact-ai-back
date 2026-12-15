@@ -45,7 +45,7 @@ The university base is in `uni_base/uni_base.csv`: about 60 universities with tu
 ```bash
 npm install
 docker compose up -d     # local PostgreSQL 16
-# create a .env file with the variables below
+cp .env.example .env   # fill in the values
 npm run start:dev        # http://localhost:8000
 ```
 
